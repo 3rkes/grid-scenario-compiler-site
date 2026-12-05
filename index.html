@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid Scenario Compiler</title>
+<meta name="description" content="Package a distribution feeder study so a reviewer can rerun it exactly and see every voltage or thermal limit that changed.">
+<style>
+:root{
+  --bg:#f7f7f4; --surface:#ffffff; --ink:#15181c; --muted:#5b6370; --line:#e3e4df;
+  --accent:#0b6e4f; --accent-ink:#ffffff;
+  --new:#b42318; --new-bg:#fde8e7; --changed:#a15c07; --changed-bg:#fdf1dc;
+  --cleared:#0b6e4f; --cleared-bg:#e1f3ec; --unknown:#4a5160; --unknown-bg:#eceef2;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1214; --surface:#171b1f; --ink:#e9ece8; --muted:#9aa3ad; --line:#272d33;
+    --accent:#3ccf9a; --accent-ink:#06261b;
+    --new:#ff8a80; --new-bg:#3a1714; --changed:#f5b860; --changed-bg:#3a2a10;
+    --cleared:#3ccf9a; --cleared-bg:#0f2e23; --unknown:#b6bdc8; --unknown-bg:#242a31;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans)}
+a{color:var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+.mark{width:22px;height:22px;border-radius:5px;background:var(--accent);display:grid;place-items:center}
+.mark svg{width:14px;height:14px}
+.navcta{font-size:14px;font-weight:600;text-decoration:none;padding:8px 14px;border-radius:8px;background:var(--ink);color:var(--bg)}
+.hero{padding:72px 0 56px}
+.eyebrow{font:600 13px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 18px}
+h1{font-size:clamp(34px,5.4vw,58px);line-height:1.05;letter-spacing:-.025em;margin:0 0 20px;max-width:15ch}
+.lede{font-size:clamp(17px,2vw,20px);color:var(--muted);max-width:60ch;margin:0 0 32px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:13px 20px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--line)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{color:var(--ink);background:var(--surface)}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;line-height:1.15;margin:0 0 14px}
+.sub{color:var(--muted);max-width:62ch;margin:0 0 32px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.step{font:600 12px/1 var(--mono);color:var(--accent);margin-bottom:12px;display:block}
+code{font-family:var(--mono);font-size:.88em;background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:5px;white-space:nowrap}
+.report{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rbar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font:13px var(--mono);color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.rbody{padding:20px}
+.warn{background:var(--changed-bg);color:var(--changed);border-radius:8px;padding:10px 14px;font-size:14px;font-weight:600;margin-bottom:18px}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.count{border-radius:10px;padding:12px 14px}
+.count b{display:block;font-size:26px;line-height:1.1}
+.count span{font-size:13px;font-weight:600}
+.c-new{background:var(--new-bg);color:var(--new)}
+.c-changed{background:var(--changed-bg);color:var(--changed)}
+.c-cleared{background:var(--cleared-bg);color:var(--cleared)}
+.c-unknown{background:var(--unknown-bg);color:var(--unknown)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td.num{font-family:var(--mono);white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px}
+.tblwrap{overflow-x:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ul.checks{list-style:none;padding:0;margin:0}
+ul.checks li{padding:8px 0 8px 28px;position:relative;color:var(--muted)}
+ul.checks li::before{content:"";position:absolute;left:4px;top:15px;width:12px;height:7px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg)}
+ul.checks li b{color:var(--ink);font-weight:600}
+.pilot{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px}
+footer{padding:32px 0 48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+@media (max-width:760px){
+  .grid3,.two{grid-template-columns:1fr}
+  .counts{grid-template-columns:repeat(2,1fr)}
+  .hero{padding:48px 0 40px}
+  .navcta{display:none}
+  .pilot{padding:22px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="#">
+      <span class="mark"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12 L6 7 L9 9.5 L14 3"/></svg></span>
+      Grid Scenario Compiler
+    </a>
+    <a class="navcta" href="#pilot">Join the pilot</a>
+  </div>
+</header>
+
+<main>
+<div class="wrap hero">
+  <p class="eyebrow">For distribution planning studies</p>
+  <h1>Rerun a feeder study without rebuilding it.</h1>
+  <p class="lede">When a consultant hands a feeder study to a utility reviewer, the reviewer needs more than a final report. Grid Scenario Compiler seals the model, assumptions, scenario change, solver version and results into one package. The reviewer reruns it exactly and sees every voltage or thermal limit that changed.</p>
+  <div class="ctas">
+    <a class="btn primary" href="#pilot">Join the pilot waitlist</a>
+    <a class="btn ghost" href="#how">See how it works</a>
+  </div>
+  <p class="note">Early prototype built on OpenDSS. We're testing it with consultancies and utility reviewers now.</p>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Re-checking someone else's study is slow, and things slip through.</h2>
+    <p class="sub">Today a reviewer gets exported scripts and a PDF, then works out which model revision was used, which settings changed, and whether their rerun really matches.</p>
+    <div class="grid3">
+      <div class="card"><h3>Missing inputs</h3><p>A file referenced three folders deep, a line code from an older revision, a setting changed in the GUI. The rerun quietly differs.</p></div>
+      <div class="card"><h3>Back-and-forth</h3><p>Emails asking "which version did you run?" add days to every review cycle.</p></div>
+      <div class="card"><h3>Missed violations</h3><p>Comparing two reports by eye makes it easy to miss a node that just crossed its voltage limit.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">A command-line tool and an offline report. No accounts, no cloud, and your feeder data never leaves your machine.</p>
+    <div class="grid3">
+      <div class="card"><span class="step">STEP 1 · CONSULTANT</span><h3>Package the study</h3><p><code>gsc run study.json</code> solves the baseline and the scenario, then seals every input file, setting and result into one package with a fingerprint.</p></div>
+      <div class="card"><span class="step">STEP 2 · REVIEWER</span><h3>Verify and rerun</h3><p><code>gsc verify</code> proves nothing was changed in transit. <code>gsc replay</code> reruns it and checks the results match byte for byte.</p></div>
+      <div class="card"><span class="step">STEP 3 · REVIEWER</span><h3>See what changed</h3><p><code>gsc diff</code> and <code>gsc report</code> list every violation that appeared, cleared or changed. Anything it can't confirm is flagged, never passed.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>The review report</h2>
+    <p class="sub">One offline HTML file. Every finding shows the before and after values, the limit used and where that limit came from.</p>
+    <div class="report" role="img" aria-label="Example review report showing one new violation, one changed, one cleared and one unknown finding">
+      <div class="rbar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp;review.html · example data</div>
+      <div class="rbody">
+        <div class="warn">Incomplete coverage: one rating is missing, so that finding is shown as unknown.</div>
+        <div class="counts">
+          <div class="count c-new"><b>1</b><span>New</span></div>
+          <div class="count c-changed"><b>1</b><span>Changed</span></div>
+          <div class="count c-cleared"><b>1</b><span>Cleared</span></div>
+          <div class="count c-unknown"><b>1</b><span>Unknown</span></div>
+        </div>
+        <div class="tblwrap">
+        <table class="tbl">
+          <thead><tr><th>Where</th><th>Check</th><th>Before</th><th>After</th><th>Limit</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Bus 671, node 1</td><td>Low voltage</td><td class="num">0.962 pu</td><td class="num">0.948 pu</td><td class="num">&lt; 0.95</td><td><span class="pill c-new">New</span></td></tr>
+            <tr><td>Line 632-671</td><td>Thermal</td><td class="num">412 A</td><td class="num">438 A</td><td class="num">&gt; 400 A</td><td><span class="pill c-changed">Changed</span></td></tr>
+            <tr><td>Bus 680, node 3</td><td>High voltage</td><td class="num">1.053 pu</td><td class="num">1.041 pu</td><td class="num">&gt; 1.05</td><td><span class="pill c-cleared">Cleared</span></td></tr>
+            <tr><td>Xfmr XF-3</td><td>Thermal</td><td class="num">96 A</td><td class="num">104 A</td><td class="num">not supplied</td><td><span class="pill c-unknown">Unknown</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>Built for the handoff</h2>
+      <p class="sub">For distribution planning consultancies that deliver studies, and the utility engineers who review them.</p>
+    </div>
+    <ul class="checks">
+      <li><b>Exact rerun.</b> Same inputs, same solver version, same bytes, or it tells you why not.</li>
+      <li><b>Tamper evident.</b> Change one input file and verification fails.</li>
+      <li><b>Unknown is never "pass".</b> Missing ratings or data show up as gaps, not clearances.</li>
+      <li><b>Runs locally.</b> Works offline on the reviewer's own approved machine.</li>
+      <li><b>Uses your solver.</b> OpenDSS, installed separately and unmodified.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="pilot">
+  <div class="wrap">
+    <div class="pilot">
+      <h2>Join the pilot</h2>
+      <p class="sub" style="margin-bottom:20px">We're looking for a consultancy and utility reviewer who would compare it against a recent real handoff. Our test goal is to halve hands-on review time without missing a single reference violation. That's a goal we're measuring, not a claim yet.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#pilot" aria-disabled="true">Pilot sign-up opens soon</a>
+      </div>
+      <p class="note">Please don't send model files, customer identifiers or other confidential material through this page.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">Grid Scenario Compiler · early prototype · OpenDSS is developed by EPRI and installed separately; this project is not affiliated with EPRI. Results identify inputs and policy; they are not engineering approvals.</div>
+</footer>
+</body>
+</html>
