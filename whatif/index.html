@@ -50,9 +50,12 @@ pre.recipe{background:var(--bg);border:1px solid var(--line);border-radius:10px;
 .feat button b{display:block;margin-bottom:4px}
 .feat button span{font-size:13px;color:var(--muted)}
 details{margin-top:12px}
+.panel code{white-space:normal;overflow-wrap:anywhere}
 summary{cursor:pointer;font-weight:600}
-@media (max-width:900px){.layout,.controls,.feat{grid-template-columns:1fr}}
+@media (max-width:900px){.layout,.controls,.feat{grid-template-columns:minmax(0,1fr)}}
+.seg button{max-width:100%;white-space:normal;text-align:left}
 </style>
+<script src="../assets/analytics-config.js"></script><script src="../assets/analytics.js" defer></script>
 </head>
 <body>
 <header>
@@ -67,8 +70,8 @@ summary{cursor:pointer;font-weight:600}
 <main>
 <div class="wrap tool">
   <p class="eyebrow">Feeder What-If</p>
-  <h1>Add a solar farm or a large load to a feeder. See what breaks.</h1>
-  <p class="lede" style="margin-bottom:0">Pick a public feeder, click a bus, choose a size. Every result below was computed ahead of time by the Grid engine on a pinned solver, so what you see is a real study result and not an estimate. Nothing you click is sent anywhere.</p>
+  <h1>Every result here is a sealed, rerunnable study. Try verifying one.</h1>
+  <p class="lede" style="margin-bottom:0">This is a demo of the review workflow, not a hosting-capacity tool. Pick a public feeder, click a bus, choose a size, and see what breaks. Then download the study package and <a href="../verify/">verify it in your browser</a>. Every result below was computed ahead of time by the Grid engine on a pinned solver, so what you see is a real study result and not an estimate. Nothing you click is sent anywhere.</p>
 
   <div class="controls">
     <div class="ctl"><span class="lbl">Feeder</span><div class="seg" id="feederSeg" role="group" aria-label="Feeder"></div></div>
@@ -164,6 +167,40 @@ function fmt(v, u) {
   const x = Number(v);
   return u === "pu" ? x.toFixed(4) + " pu" : x.toFixed(1) + (u ? " " + u : "");
 }
+const PHASE = {1: "A", 2: "B", 3: "C"};
+function where(w) {
+  // "bus 100 node 2" -> "bus 100 phase B" with the raw node number in a tooltip.
+  return String(w).replace(/ node ([123])\b/g, (m, n) => ` <span title="node ${n}">phase ${PHASE[n]}</span>`);
+}
+function feat0(kw, k) { return S.featured.find(f => f.feeder === S.feeder && f.kind === k && f.bus === S.bus && f.kw === kw); }
+function handoffHtml(feat) {
+  const pkg = feat && feat.files.package;
+  const first = pkg
+    ? `<a href="${pkg}" download><b>Download this study as a package</b></a> <span class="muted small">(${feat.mb} MB)</span>`
+    : `<b>Package</b> <span class="muted small">${feat && feat.note ? feat.note : "Not pre-built for this case. The exact change and command are under &ldquo;Rerun this exactly&rdquo; below."}</span>`;
+  return `<div class="steps" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"><div style="margin-bottom:6px">${first}</div>` +
+    `<ol class="small" style="margin:0;padding-left:20px"><li>Package: a sealed study, files and results.</li><li><a href="../verify/">Verify</a>: check in your browser that it has not changed.</li><li>${feat ? `<a href="${feat.files.report}">Review report</a>` : "Review report"}: every finding with its limit and source.</li></ol></div>`;
+}
+function tap(v) { return v > 0 ? `+${v}` : String(v); }
+function controlsHtml(p, k) {
+  const cc = p.cc || [];
+  if (!cc.length) return `<h3 style="font-size:15px;margin:18px 0 6px">Control changes</h3><p class="muted small" style="margin:0">No regulator or capacitor changed state between the baseline and this scenario.</p>`;
+  const regs = cc.filter(c => c[1] === "r");
+  const raised = regs.filter(c => c[3] > c[2]), lowered = regs.filter(c => c[3] < c[2]);
+  const names = list => list.map(c => c[0]).join(", ");
+  let why = "";
+  if (k === "load" && p.nh > 0 && raised.length) {
+    why = `${names(raised)} raised ${raised.length > 1 ? "their taps" : "its tap"} to hold ${raised.length > 1 ? "their" : "its"} voltage setpoint under the added load. That lifted voltage downstream and pushed ${p.nh} node${p.nh > 1 ? "s" : ""} above 1.05 pu.`;
+  } else if (k === "gen" && p.nl > 0 && lowered.length) {
+    why = `${names(lowered)} lowered ${lowered.length > 1 ? "their taps" : "its tap"} to hold ${lowered.length > 1 ? "their" : "its"} voltage setpoint against the added generation. That pulled voltage down and left ${p.nl} node${p.nl > 1 ? "s" : ""} below 0.95 pu.`;
+  }
+  const rows = cc.map(c => c[1] === "r"
+    ? `<tr><td>Regulator ${c[0]}</td><td class="num">tap ${tap(c[2])}</td><td class="num">tap ${tap(c[3])}${c[4] ? ` (${c[4]} pu)` : ""}</td></tr>`
+    : `<tr><td>Capacitor ${c[0].replace(":", " step ")}</td><td class="num">${c[2] ? "on" : "off"}</td><td class="num">${c[3] ? "on" : "off"}</td></tr>`).join("");
+  return `<h3 style="font-size:15px;margin:18px 0 6px">Control changes</h3>` + (why ? `<p style="margin:0 0 8px">${why}</p>` : "") +
+    `<div class="tblwrap"><table class="tbl"><thead><tr><th>Device</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    `<p class="muted small" style="margin:6px 0 0">Control changes are information about the solved snapshot, not violations. They never change the counts above.</p>`;
+}
 function render() {
   const d = S.data[S.feeder];
   seg(el("feederSeg"), Object.keys(S.data).map(k => [k, FEEDER_LABEL[k]]), S.feeder, k => { S.feeder = k; S.kwIdx = Math.min(S.kwIdx, S.data[k].sizes_kw.length - 1); S.bus = defaultBus(); render(); });
@@ -225,24 +262,28 @@ function drawPanel() {
     const parts = [];
     if (p.nv) parts.push(`${p.nv} voltage`); if (p.nt) parts.push(`${p.nt} thermal`);
     html += `<p class="muted" style="margin:4px 0 12px">${marg ? `${p.n} node${p.n > 1 ? "s" : ""} crossed a limit by less than 0.002 pu. In this model those nodes already sit at the limit before the change, so this is a rounding-level crossing, not a real problem. ` : ""}${bad ? (p.n > p.nm ? `${p.n} findings in all (${parts.join(" and ")}), ${p.n - p.nm} of them marginal. ` : parts.join(" and ") + ". ") : ""}${p.c ? p.c + " changed. " : ""}${p.x ? p.x + " cleared. " : ""}Against the 0.95 to 1.05 pu voltage band${d.policy[k].rated_lines ? " and declared line ratings" : ""}.</p>`;
+    html += handoffHtml(feat0(kw, k));
+    if (d.policy && d.policy[k] && d.policy[k].rated_lines === 0) html += `<p class="small" style="margin:0 0 10px"><b>Thermal limits: not assessed</b> <span class="muted">(this model has no line ratings, so only voltage was checked)</span></p>`;
     if (p.f.length) {
       html += `<div class="tblwrap"><table class="tbl"><thead><tr><th>Where</th><th>Check</th><th>Before</th><th>After</th><th>Limit</th><th>Status</th></tr></thead><tbody>` +
-        p.f.map(f => `<tr><td>${f.w}</td><td>${f.ty === "voltage" ? (f.d === "high" ? "High voltage" : "Low voltage") : "Thermal"}</td><td class="num">${fmt(f.b, f.u)}</td><td class="num">${fmt(f.a, f.u)}</td><td class="num">${f.d === "low" ? "&lt;" : "&gt;"} ${fmt(f.l, f.u)}</td><td><span class="pill c-${f.st}">${f.st[0].toUpperCase() + f.st.slice(1)}</span>${f.m ? ' <span class="small muted">marginal</span>' : ""}</td></tr>`).join("") +
+        p.f.map(f => `<tr><td>${where(f.w)}</td><td>${f.ty === "voltage" ? (f.d === "high" ? "High voltage" : "Low voltage") : "Thermal"}</td><td class="num">${fmt(f.b, f.u)}</td><td class="num">${fmt(f.a, f.u)}</td><td class="num">${f.d === "low" ? "&lt;" : "&gt;"} ${fmt(f.l, f.u)}</td><td><span class="pill c-${f.st}">${f.st[0].toUpperCase() + f.st.slice(1)}</span>${f.m ? ' <span class="small muted">marginal</span>' : ""}</td></tr>`).join("") +
         `</tbody></table></div>`;
       const more = p.n + p.c + p.x - p.f.length;
       if (more > 0) html += `<p class="muted small">Showing the first ${p.f.length}. ${more} more in the full report.</p>`;
     }
+    html += controlsHtml(p, k);
   }
   html += `<h3 style="font-size:15px;margin:18px 0 6px">Every size at this bus</h3><table class="tbl ladder"><thead><tr><th>kW</th><th>New violations</th></tr></thead><tbody>` +
     d.sizes_kw.map((s, i) => { const q = point(S.bus, k, s); return `<tr class="${i === S.kwIdx ? "cur" : ""}"><td class="num"><button type="button" data-i="${i}">${s.toLocaleString("en-US")}</button></td><td>${!q || q.s !== "ok" ? "no solution" : q.nm ? q.nm + (q.nv && q.nt ? ` (${q.nv} V, ${q.nt} A)` : q.nt ? " thermal" : " voltage") + (q.n > q.nm ? ` + ${q.n - q.nm} marginal` : "") : q.n ? "marginal only" : "none"}</td></tr>`; }).join("") + `</tbody></table>`;
   const feat = S.featured.find(f => f.feeder === S.feeder && f.kind === k && f.bus === S.bus && f.kw === kw);
-  html += `<details${feat ? " open" : ""}><summary>Rerun this exactly</summary>`;
+  html += `<details open><summary>Rerun this exactly</summary>`;
   if (p && p.id) html += `<p class="small muted">The Grid package for this case has ID <code style="word-break:break-all">${p.id}</code>. Anyone who reruns the study on the pinned runtime gets the same ID, or Grid says why not.</p>`;
-  html += `<p class="small muted" style="margin-bottom:0">Scenario change sent to the engine (case <code>delta</code>):</p><pre class="recipe">${JSON.stringify(delta, null, 1)}</pre>`;
-  if (feat) html += `<div class="dl"><a href="${feat.files.report}">Review report (HTML)</a>${feat.files.package ? `<a href="${feat.files.package}" download>Study package (${feat.mb} MB)</a>` : ""}<a href="${feat.files.diff}" download>Diff (JSON)</a></div>`;
+  html += `<p class="small muted" style="margin-bottom:0">Scenario change sent to the engine (case <code>delta</code>):</p><pre class="recipe">${JSON.stringify(delta, null, 1)}</pre><p class="small muted" style="margin-bottom:0">Put that in <code>cases/scenario.json</code> of the staged feeder study, then run <code>gsc run study.json --out study.gsc.zip</code>.</p>`;
+  if (feat) html += `<div class="dl"><a href="${feat.files.report}">Review report (HTML)</a>${feat.files.package ? `<a href="${feat.files.package}" download>Study package (${feat.mb} MB)</a>` : `<span class="small muted">${feat.note || "Report only."}</span>`}<a href="${feat.files.diff}" download>Diff (JSON)</a></div>`;
   else html += `<p class="small muted">The full package for this case is generated on request. <a href="https://forms.gle/HdXg1k6KCrV5y29v8" target="_blank" rel="noopener">Ask for it</a>, or load one of the downloadable studies below.</p>`;
   html += `</details>`;
   el("panel").innerHTML = html;
+  if (p && p.s === "ok" && window.erkTrack) window.erkTrack("result-view");
   el("panel").querySelectorAll(".ladder button").forEach(b => b.onclick = () => { S.kwIdx = +b.dataset.i; render(); });
 }
 function drawFeatured() {

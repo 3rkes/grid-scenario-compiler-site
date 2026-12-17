@@ -1,7 +1,7 @@
 # Feeder What-If: how the data is made
 
 The tool at `/whatif/` is static. Every number comes from the Grid engine
-(`3rkes/grid-scenario-compiler`, commit `320f179`, ADR 0014 customer snapshot recipe) run on the
+(`3rkes/grid-scenario-compiler`, ADR 0014 customer snapshot recipe, results version 2 with regulator and capacitor state from ADR 0015, engine PR #115) run on the
 pinned reference container (`python@sha256:44ff437b...`, Debian 13, CPython 3.12.14, seven
 hash-locked OpenDSS wheels), with no network.
 
@@ -11,7 +11,8 @@ hash-locked OpenDSS wheels), with no network.
 2. `precompute.py` runs `gsc run`, `gsc replay`, `gsc diff` for every bus, kind and size, against a
    policy drafted by `gsc policy` (one for generation, one for load). Output: `whatif/data/FEEDER.json`.
 3. `topology.py` extracts the drawing (bus positions, edges): `whatif/data/FEEDER.topology.json`.
-4. `featured.py` builds the downloadable studies (`gsc run`, `verify`, `replay`, `diff`, `report`),
+   Each point also records `nh`/`nl` (new high/low voltage findings) and `cc` (changed regulator taps and capacitor steps as `[device, "r"|"c", before, after, tap_pu]`).
+4. `featured.py` (specs in `featured-specs.json`; `"package": false` ships the report only) builds the downloadable studies (`gsc run`, `verify`, `replay`, `diff`, `report`),
    requires a second run to be byte-identical, and requires the package ID to equal the sweep's.
 5. `check.py` validates the shipped data and links (runs in CI).
 

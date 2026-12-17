@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a study package | ErkGrid</title>
+<meta name="description" content="Drop a .gsc.zip study package to check it has not changed. Everything runs in your browser; nothing is uploaded.">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.v{padding:28px 20px 8px;max-width:860px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:34px 18px;text-align:center;background:var(--surface);cursor:pointer}
+.drop.over{border-color:var(--accent)}
+.drop:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.res{margin-top:18px;border-radius:14px;padding:18px;border:1px solid var(--line);background:var(--surface)}
+.res.ok{border-color:var(--cleared)}.res.bad{border-color:var(--new)}
+.res h2{margin:0 0 6px;font-size:22px}
+.res code{word-break:break-all;white-space:normal;overflow-wrap:anywhere}
+.res ul{margin:8px 0 0;padding-left:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.row button,.row label.btn{font:inherit;font-weight:600;font-size:14px;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.row input[type=text]{font:13px var(--mono);padding:9px;border:1px solid var(--line);border-radius:8px;min-width:0;flex:1 1 320px;background:var(--bg);color:var(--ink)}
+</style>
+<main>
+<div class="wrap v">
+  <p class="eyebrow">Verify</p>
+  <h1>Check that a study package has not changed.</h1>
+  <p class="lede">Drop a <code>.gsc.zip</code> here. Your browser recomputes every file's SHA-256 and the package ID following the <a href="https://github.com/3rkes/grid-scenario-compiler-site/blob/main/verify/package-format.md">published format</a>. <b>Nothing is uploaded.</b> This page makes no network request once it has loaded; the only exception is the tamper demo below, which you start yourself and which downloads one example package from this site.</p>
+
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop a study package">
+    <b>Drop a study package here</b><br><span class="muted small">or press Enter to choose a file</span>
+    <input type="file" id="file" accept=".zip,.gsc.zip" hidden>
+  </div>
+  <div class="row">
+    <input type="text" id="expect" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="Package ID you were given (optional, 64 hex characters)" aria-label="Package ID you were given">
+  </div>
+  <div class="row">
+    <button type="button" id="demoOk">Try an example package</button>
+    <button type="button" id="demoBad">Tamper demo: change one byte, then verify</button>
+  </div>
+  <div id="out" aria-live="polite"></div>
+
+  <section style="padding-top:28px">
+    <h2 style="font-size:20px">What a pass means, and what it does not</h2>
+    <div class="callout">
+      <p style="margin-top:0">A pass means every file is exactly the one the package's manifest lists, the manifest is in canonical form, and the package ID is the SHA-256 of that manifest. Compare the ID with one you received separately from the package, for example in an email from the consultant, or paste it above.</p>
+      <p style="margin-bottom:0">It does not mean the feeder model is right, that the solver results are correct, or that an engineer approved the study. To check the results, rerun the package with <code>gsc replay</code> on the pinned runtime.</p>
+    </div>
+  </section>
+</div>
+</main>
+<footer>
+  <div class="wrap">ErkGrid · early prototype · OpenDSS is developed by EPRI and installed separately; this project is not affiliated with EPRI. Results identify inputs and policy; they are not engineering approvals.</div>
+</footer>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+const sha = async bytes => hex(await crypto.subtle.digest("SHA-256", bytes));
+const enc = new TextEncoder(), dec = new TextDecoder("utf-8", {fatal: true});
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+// Canonical JSON: sorted keys by code point, no spaces, non-ASCII as itself (the format's rules).
+function cmp(a, b) { const x = Array.from(a), y = Array.from(b); for (let i = 0; i < Math.min(x.length, y.length); i++) { const d = x[i].codePointAt(0) - y[i].codePointAt(0); if (d) return d; } return x.length - y.length; }
+function canon(v) {
+  if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort(cmp).map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}";
+  return JSON.stringify(v);
+}
+
+// Stored (uncompressed) ZIP reader, which is all the format allows.
+function readZip(buf) {
+  const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let end = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65535); i--) if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
+  if (end < 0) throw new Error("not a ZIP file");
+  const count = v.getUint16(end + 10, true); let p = v.getUint32(end + 16, true);
+  const files = new Map(); files.starts = new Map();
+  for (let i = 0; i < count; i++) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error("damaged ZIP directory");
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 24, true), csize = v.getUint32(p + 20, true);
+    const nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true), clen = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nlen));
+    if (method !== 0 || size !== csize) throw new Error(`"${name}" is compressed; study packages use stored ZIPs`);
+    if (v.getUint32(off, true) !== 0x04034b50) throw new Error("damaged ZIP entry");
+    const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true);
+    if (files.has(name)) throw new Error(`duplicate member ${name}`);
+    files.set(name, buf.slice(start, start + size)); files.starts.set(name, start);
+    p += 46 + nlen + xlen + clen;
+  }
+  return files;
+}
+
+async function verify(buf) {
+  const problems = [];
+  const files = readZip(buf);
+  const mbytes = files.get("manifest.json"); files.delete("manifest.json");
+  if (!mbytes) throw new Error("no manifest.json: this is not a study package");
+  const manifest = JSON.parse(dec.decode(mbytes));
+  if (manifest.schema !== "gsc.study-package" || manifest.version !== 1) throw new Error("unsupported package schema or version");
+  const id = await sha(mbytes);
+  if (canon(manifest) !== dec.decode(mbytes)) problems.push("manifest.json is not in canonical form");
+  const inv = new Map(manifest.members.map(m => [m.path, m]));
+  for (const n of inv.keys()) if (!files.has(n)) problems.push(`missing file: ${n}`);
+  for (const n of files.keys()) if (!inv.has(n)) problems.push(`extra file not in the manifest: ${n}`);
+  for (const [n, row] of inv) {
+    const data = files.get(n); if (!data) continue;
+    if (data.length !== row.bytes || await sha(data) !== row.sha256) problems.push(`changed: ${n}`);
+  }
+  const refs = [manifest.policy, manifest.runtime, manifest.model.source_entry, manifest.model.executed_entry,
+    ...manifest.case_definitions.map(c => c.definition), ...manifest.expected_results.map(r => r.result)];
+  for (const r of refs) if (!inv.has(r.path) || inv.get(r.path).sha256 !== r.sha256) problems.push(`reference disagrees with the inventory: ${r.path}`);
+  const common = {schema: "gsc.effective-input", version: 1, model: manifest.model, model_members: manifest.members.filter(m => m.path.startsWith("model/")), assumptions: manifest.assumptions};
+  for (let i = 0; i < 2; i++) {
+    const c = manifest.case_definitions[i], rf = manifest.expected_results[i].result, data = files.get(rf.path);
+    if (!data) continue;
+    const res = JSON.parse(dec.decode(data));
+    if (res.effective_input_sha256 !== await sha(enc.encode(canon({...common, case_definition: c})))) problems.push(`the ${c.role} result does not match its inputs`);
+  }
+  const lock = files.get(manifest.runtime.path);
+  if (lock) {
+    const doc = JSON.parse(dec.decode(lock)), fp = doc.engine.fingerprint; delete doc.engine.fingerprint;
+    if (await sha(enc.encode(canon(doc))) !== fp) problems.push("runtime lock fingerprint does not match");
+  }
+  return {id, problems, count: files.size + 1, bytes: buf.length};
+}
+
+function show(r, name, expected) {
+  const mismatch = expected && expected !== r.id;
+  const ok = !r.problems.length && !mismatch;
+  let h = ok ? `<h2>&#9989; Intact</h2><p>${esc(name)}: all ${r.count} files match the manifest.</p>` : `<h2>&#10060; Changed or inconsistent</h2><p>${esc(name)} does not verify:</p>`;
+  if (r.problems.length) h += "<ul>" + r.problems.map(p => `<li>${esc(p)}</li>`).join("") + "</ul>";
+  h += `<p style="margin-top:12px">Package ID: <code>${r.id}</code></p>`;
+  if (expected) h += mismatch ? `<p><b>This is not the ID you were given</b> (<code>${esc(expected)}</code>).</p>` : r.problems.length ? "<p>The manifest matches the ID you were given, but the files listed above do not match the manifest, so this package is not the one that ID names.</p>" : "<p>Matches the ID you were given.</p>";
+  else h += `<p class="muted small">Compare this with an ID you received separately from the package.</p>`;
+  el("out").innerHTML = `<div class="res ${ok ? "ok" : "bad"}">${h}</div>`;
+}
+async function run(buf, name) {
+  const expected = el("expect").value.trim().toLowerCase();
+  try { show(await verify(buf), name, /^[0-9a-f]{64}$/.test(expected) ? expected : ""); }
+  catch (e) { el("out").innerHTML = `<div class="res bad"><h2>&#10060; Cannot read this file</h2><p>${esc(e.message)}</p></div>`; }
+}
+async function pick(file) { if (file) await run(new Uint8Array(await file.arrayBuffer()), file.name); }
+const drop = el("drop");
+drop.onclick = () => el("file").click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el("file").click(); } };
+el("file").onchange = e => pick(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files[0]); };
+
+async function example() {
+  const list = await (await fetch("../whatif/data/featured.json")).json();
+  const f = list.find(x => x.files.package);
+  const buf = new Uint8Array(await (await fetch("../whatif/" + f.files.package)).arrayBuffer());
+  return {buf, name: f.files.package.split("/").pop(), id: f.id};
+}
+el("demoOk").onclick = async () => { const x = await example(); el("expect").value = x.id; await run(x.buf, x.name); };
+el("demoBad").onclick = async () => {
+  const x = await example(), files = readZip(x.buf);
+  // Flip one byte of a model file inside the downloaded copy, in memory only, then verify.
+  const target = [...files.keys()].find(n => n.startsWith("model/"));
+  x.buf[files.starts.get(target) + 10] ^= 1;
+  el("expect").value = x.id;
+  await run(x.buf, x.name + " (one byte changed in memory)");
+};
+</script>
+</body>
+</html>

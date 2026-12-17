@@ -149,7 +149,34 @@ def work(args):
     counts, kinds, material, top = summarize(diff)
     row.update(s="ok", id=ident, n=counts["new"], c=counts["changed"], x=counts["cleared"],
                nv=kinds["voltage"], nt=kinds["current"], nm=material, f=top[:12])
+    row.update(direction_counts(diff))
+    changes = compact_controls(diff.get("control_changes"))
+    if changes:
+        row["cc"] = changes
     return row
+
+
+def direction_counts(diff):
+    """New voltage findings by direction, so the page can explain them without the top-12 cut."""
+    out = {"nh": 0, "nl": 0}
+    for row in diff["findings"]:
+        if row["status"] == "new" and row["type"] == "voltage":
+            out["nh" if row.get("direction") == "high" else "nl"] += 1
+    return out
+
+
+def compact_controls(changes):
+    """[device, kind, before, after, tap_pu_after] per changed regulator or capacitor step."""
+    out = []
+    for row in changes or []:
+        ident = row["identity"]
+        if row["type"] == "regulator_tap":
+            out.append([ident["control"], "r", int(row["before"]), int(row["after"]),
+                        round(float(row["after_tap_pu"]), 5)])
+        else:
+            out.append([f"{ident['capacitor']}:{ident['step']}", "c", int(row["before"] or 0),
+                        int(row["after"] or 0), None])
+    return out
 
 
 def prepare(feeder, src, work_dir):
