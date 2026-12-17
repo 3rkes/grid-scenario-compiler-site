@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rerun any outside study exactly | Grid Scenario Compiler</title>
+<meta name="description" content="Verify and rerun a consultant or developer study, and see every voltage or thermal limit that changed.">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../">
+      <span class="mark"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12 L6 7 L9 9.5 L14 3"/></svg></span>
+      Grid Scenario Compiler
+    </a>
+    <nav class="navlinks"><a href="../utilities/">Utilities</a><a href="../consultants/">Consultancies</a><a href="../reviewers/">Reviewers</a><a class="navcta" href="../whatif/">Feeder What-If</a></nav>
+  </div>
+</header>
+<main>
+<div class="wrap hero sub-hero">
+  <p class="eyebrow">For utility reviewers of outside studies</p>
+  <h1>Rerun any outside study exactly.</h1>
+  <p class="lede">When a consultant or developer sends a feeder study, you need to know it is what they say it is, and what changed. Verify the package, rerun it with the same solver and read a one-page report of every limit that moved.</p>
+  <div class="ctas">
+    <a class="btn primary" href="../whatif/">Try the Feeder What-If tool</a>
+    <a class="btn ghost" href="#talk">Join the pilot waitlist</a>
+  </div>
+  <p class="note">Free, runs in your browser, uses public test feeders. Nothing you click is sent anywhere.</p>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Checking someone else's study is slow, and things slip through.</h2>
+    <p class="sub">Today you get exported scripts and a PDF, then work out the model revision, the settings and whether your rerun truly matches.</p>
+    <div class="grid3">
+      <div class="card"><h3>Missing inputs</h3><p>A file referenced three folders deep, a line code from an older revision. The rerun quietly differs.</p></div>
+      <div class="card"><h3>Back-and-forth</h3><p>Every "which version?" email adds days to the cycle.</p></div>
+      <div class="card"><h3>Missed violations</h3><p>Comparing two reports by eye makes it easy to miss a node that just crossed its limit.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What you do</h2>
+    <p class="sub">Offline, on your own approved machine. Nothing leaves it.</p>
+    <div class="grid3">
+      <div class="card"><span class="step">STEP 1</span><h3>Verify</h3><p>Proves the package was not altered after it was sealed. No solver needed.</p></div>
+      <div class="card"><span class="step">STEP 2</span><h3>Replay</h3><p>Reruns it on the pinned solver and checks the results match byte for byte.</p></div>
+      <div class="card"><span class="step">STEP 3</span><h3>Read the report</h3><p>An offline HTML page of every new, changed and cleared finding, with the limit and where it came from.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>What you should know</h2>
+    </div>
+    <div class="callout"><b>A match proves it reruns, not that it is right.</b> The report identifies inputs and limits; it is not an engineering approval. Anything it cannot check, such as a missing rating, shows as unknown and is never counted as a pass.</div>
+  </div>
+</section>
+
+<section id="talk">
+  <div class="wrap">
+    <div class="pilot">
+      <h2>Want to try it on a real handoff?</h2>
+      <p class="sub" style="margin-bottom:20px">The pilot is for a utility reviewer who would compare it against a recent real handoff. Join the waitlist and say which kind of study you review.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://forms.gle/HdXg1k6KCrV5y29v8" target="_blank" rel="noopener">Join the pilot waitlist</a>
+        <a class="btn ghost" href="../whatif/">Open the tool</a>
+      </div>
+      <p class="note">Please don't send model files, customer identifiers or other confidential material through the form.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">Grid Scenario Compiler · early prototype · OpenDSS is developed by EPRI and installed separately; this project is not affiliated with EPRI. Results identify inputs and policy; they are not engineering approvals. Example feeders: IEEE 123-bus test feeder (EPRI, BSD-style OpenDSS license) and NREL SMART-DS v1.0 (CC BY 4.0).</div>
+</footer>
+</body>
+</html>

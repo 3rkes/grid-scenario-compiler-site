@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answer DER and load requests faster | Grid Scenario Compiler</title>
+<meta name="description" content="Check whether a feeder can take a new solar farm, storage or EV depot in minutes, with a result you can defend and rerun.">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../">
+      <span class="mark"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12 L6 7 L9 9.5 L14 3"/></svg></span>
+      Grid Scenario Compiler
+    </a>
+    <nav class="navlinks"><a href="../utilities/">Utilities</a><a href="../consultants/">Consultancies</a><a href="../reviewers/">Reviewers</a><a class="navcta" href="../whatif/">Feeder What-If</a></nav>
+  </div>
+</header>
+<main>
+<div class="wrap hero sub-hero">
+  <p class="eyebrow">For co-op and municipal distribution engineers</p>
+  <h1>Can this feeder take it? Answer in hours, not months.</h1>
+  <p class="lede">A solar farm, a battery or an EV depot asks to connect. You need a defensible answer on voltage and thermal limits, and you do not have a study team to spare. Pick a feeder, add the load, and see every limit that changes.</p>
+  <div class="ctas">
+    <a class="btn primary" href="../whatif/">Try the Feeder What-If tool</a>
+    <a class="btn ghost" href="#talk">Tell us what you need</a>
+  </div>
+  <p class="note">Free, runs in your browser, uses public test feeders. Nothing you click is sent anywhere.</p>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Requests are arriving faster than studies get done.</h2>
+    <p class="sub">Lawrence Berkeley National Laboratory found that only about 12% of 50 kW to 5 MW DER projects reached an interconnection agreement within the 75-day target in 2020 to 2025 (<a href="https://eta-publications.lbl.gov/sites/default/files/2026-06/der_i2x_timelines_and_costs_naruc_20260527.pdf">LBNL, May 2026</a>). Small utilities have the least analyst time to close that gap.</p>
+    <div class="grid3">
+      <div class="card"><h3>Staff, not software, is the limit</h3><p>Each request needs a model, a scenario, a rerun and a write-up. For a small utility that can mean waiting for a consultant.</p></div>
+      <div class="card"><h3>Answers need to be defensible</h3><p>"The model says it is fine" does not survive a developer asking which version, which limits and which settings you used.</p></div>
+      <div class="card"><h3>A "pass" must not hide a gap</h3><p>If a line rating is missing, the honest answer is "unknown", not "ok". Most tools stay silent.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What you get</h2>
+    <p class="sub">A scenario run on your feeder returns a short list: what newly breaks, what changes, what clears, and what could not be checked.</p>
+    <div class="grid3">
+      <div class="card"><span class="step">1 · ASK</span><h3>Add the request</h3><p>A generator or load of a given size at a bus. The what-if tool shows the idea on public feeders today.</p></div>
+      <div class="card"><span class="step">2 · SEE</span><h3>See every limit that moves</h3><p>New, changed and cleared voltage and thermal findings, with before and after values and the limit used.</p></div>
+      <div class="card"><span class="step">3 · KEEP</span><h3>Keep a sealed package</h3><p>Inputs, settings, solver version and results in one file. Anyone with the runtime reruns it and gets the same bytes.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>What it cannot do yet</h2>
+    </div>
+    <div class="callout"><b>It needs your feeder as an OpenDSS model.</b> If your model lives in CYME, Synergi or WindMil, there is no converter today. Whether to build one is exactly what we are asking utilities. It runs a single snapshot (regulators solve in static control mode, no time series), so it is a screening answer and not a hosting-capacity study or an engineering approval.</div>
+  </div>
+</section>
+
+<section id="talk">
+  <div class="wrap">
+    <div class="pilot">
+      <h2>Tell us the request you are stuck on</h2>
+      <p class="sub" style="margin-bottom:20px">We are choosing what to build next from what small utilities actually need. If one real feeder question would be worth an hour of your time, say so.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://forms.gle/HdXg1k6KCrV5y29v8" target="_blank" rel="noopener">Tell us what you need</a>
+        <a class="btn ghost" href="../whatif/">Open the tool</a>
+      </div>
+      <p class="note">Please don't send model files, customer identifiers or other confidential material through the form.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">Grid Scenario Compiler · early prototype · OpenDSS is developed by EPRI and installed separately; this project is not affiliated with EPRI. Results identify inputs and policy; they are not engineering approvals. Example feeders: IEEE 123-bus test feeder (EPRI, BSD-style OpenDSS license) and NREL SMART-DS v1.0 (CC BY 4.0).</div>
+</footer>
+</body>
+</html>

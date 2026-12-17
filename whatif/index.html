@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feeder What-If | Grid Scenario Compiler</title>
+<meta name="description" content="Add solar, storage, an EV depot or a large load to a public feeder and see which voltage and thermal limits break. Every result is a sealed, rerunnable study.">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.tool{padding:28px 20px 8px}
+.tool h1{font-size:clamp(28px,4vw,40px);max-width:none;margin-bottom:10px}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+.ctl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ctl label,.ctl .lbl{display:block;font:600 12px/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:14px;font-weight:600;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button:focus-visible,.node:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start}
+.mapbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+svg.map{width:100%;height:auto;display:block}
+.edge{stroke:var(--line);stroke-width:1.6}
+.edge.transformer{stroke:var(--muted);stroke-dasharray:3 3}
+.edge.switch{stroke:var(--muted);stroke-width:1}
+.dot0{fill:var(--line)}
+.node{cursor:pointer;stroke:var(--surface);stroke-width:1.5}
+.node.ok{fill:var(--cleared)}
+.node.bad{fill:var(--new)}
+.node.err{fill:var(--changed)}
+.node.marg{fill:#e0b84a}
+.node.sel{stroke:var(--ink);stroke-width:3}
+.h0{fill:#0b6e4f}.h1{fill:#5aa469}.h2{fill:#c9a227}.h3{fill:#d9822b}.h4{fill:#cf4a2f}.h5{fill:#8e1b12}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);padding:8px 6px 2px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel h2{font-size:20px;margin:0 0 4px}
+.big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.big.bad{color:var(--new)}.big.good{color:var(--cleared)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+pre.recipe{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.5 var(--mono);overflow:auto;margin:8px 0}
+.ladder td,.ladder th{padding:6px 8px}
+.panel .tbl{font-size:13px}.panel .tbl td,.panel .tbl th{padding:7px 6px}
+.ladder button{font:inherit;background:none;border:0;color:var(--accent);cursor:pointer;text-decoration:underline;padding:0}
+.ladder tr.cur{background:var(--unknown-bg)}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dl a{font-size:14px;font-weight:600;text-decoration:none;padding:8px 12px;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:var(--bg)}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.feat button{text-align:left;font:inherit;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;color:var(--ink)}
+.feat button b{display:block;margin-bottom:4px}
+.feat button span{font-size:13px;color:var(--muted)}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600}
+@media (max-width:900px){.layout,.controls,.feat{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../">
+      <span class="mark"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12 L6 7 L9 9.5 L14 3"/></svg></span>
+      Grid Scenario Compiler
+    </a>
+    <nav class="navlinks"><a href="../utilities/">Utilities</a><a href="../consultants/">Consultancies</a><a href="../reviewers/">Reviewers</a><a class="navcta" href="https://forms.gle/HdXg1k6KCrV5y29v8" target="_blank" rel="noopener">Join the pilot</a></nav>
+  </div>
+</header>
+<main>
+<div class="wrap tool">
+  <p class="eyebrow">Feeder What-If</p>
+  <h1>Add a solar farm or a large load to a feeder. See what breaks.</h1>
+  <p class="lede" style="margin-bottom:0">Pick a public feeder, click a bus, choose a size. Every result below was computed ahead of time by the Grid engine on a pinned solver, so what you see is a real study result and not an estimate. Nothing you click is sent anywhere.</p>
+
+  <div class="controls">
+    <div class="ctl"><span class="lbl">Feeder</span><div class="seg" id="feederSeg" role="group" aria-label="Feeder"></div></div>
+    <div class="ctl"><span class="lbl">What is connecting</span><div class="seg" id="kindSeg" role="group" aria-label="Type of connection"></div></div>
+    <div class="ctl"><span class="lbl">Size (kW)</span><div class="seg" id="sizeSeg" role="group" aria-label="Size in kilowatts"></div></div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="mapbox">
+        <div class="seg" id="modeSeg" role="group" aria-label="Map colouring" style="padding:4px 4px 8px"></div>
+        <svg class="map" id="map" viewBox="0 0 1000 760" role="img" aria-label="Feeder map. Buses are selectable."></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </div>
+
+  <section style="padding-top:36px;border-top:0">
+    <h2 style="font-size:22px">Studies you can download</h2>
+    <p class="sub" style="margin-bottom:0">Each one is a complete Grid study package plus the offline review report, generated by the same pipeline as the map. Select one to load it.</p>
+    <div class="feat" id="feat"></div>
+  </section>
+
+  <section style="padding-top:36px">
+    <h2 style="font-size:22px">What this is, and what it is not</h2>
+    <div class="callout" id="notes"></div>
+  </section>
+</div>
+</main>
+<footer>
+  <div class="wrap">Grid Scenario Compiler · early prototype · OpenDSS is developed by EPRI and installed separately; this project is not affiliated with EPRI. Results identify inputs and policy; they are not engineering approvals. Feeders: IEEE 123-bus test feeder (EPRI, BSD-style OpenDSS license); NREL SMART-DS v1.0 SFO P1U feeder p1uhs0_1247--p1udt942 (CC BY 4.0).</div>
+</footer>
+<script>
+"use strict";
+const KIND_LABEL = {gen: "Generation (solar, storage discharging)", load: "Load (EV depot, data hall, factory)"};
+const KIND_SHORT = {gen: "generation", load: "load"};
+const FEEDER_LABEL = {ieee123: "IEEE 123-bus (4.16 kV)", smartds942: "SMART-DS feeder (12.47 kV, 480 V secondaries)"};
+const FEEDER_NOTE = {
+  ieee123: "A classic 4.16 kV primary feeder from EPRI. Its model has no line ampacity ratings, so this feeder is checked for voltage only (0.95 to 1.05 pu); thermal limits are reported as not assessed.",
+  smartds942: "A synthetic 12.47 kV feeder with 480 V secondaries from NREL's SMART-DS data (San Francisco area). Sizes are smaller here (25 to 800 kW) because most buses are service-level. Voltage (0.95 to 1.05 pu) and line thermal limits are both checked where the model declares a rating."
+};
+const S = {feeder: "ieee123", kind: "gen", kwIdx: 2, bus: null, mode: "size", data: {}, topo: {}, featured: []};
+const el = id => document.getElementById(id);
+
+async function load() {
+  const names = ["ieee123", "smartds942"];
+  const [feat, ...rest] = await Promise.all([
+    fetch("data/featured.json").then(r => r.json()).catch(() => []),
+    ...names.flatMap(n => [fetch(`data/${n}.json`).then(r => r.json()), fetch(`data/${n}.topology.json`).then(r => r.json())])
+  ]);
+  S.featured = feat;
+  names.forEach((n, i) => {
+    const d = rest[i * 2];
+    d.idx = new Map(d.points.map(p => [`${p.bus}|${p.kind}|${p.kw}`, p]));
+    d.cand = new Map(d.candidates.map(c => [c.bus, c]));
+    S.data[n] = d; S.topo[n] = rest[i * 2 + 1];
+  });
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("f") && S.data[h.get("f")]) S.feeder = h.get("f");
+  if (h.get("k") in KIND_LABEL) S.kind = h.get("k");
+  const sizes = S.data[S.feeder].sizes_kw;
+  if (h.get("kw") && sizes.includes(+h.get("kw"))) S.kwIdx = sizes.indexOf(+h.get("kw"));
+  S.bus = h.get("b") && S.data[S.feeder].cand.has(h.get("b")) ? h.get("b") : defaultBus();
+  render();
+}
+function defaultBus() {
+  const d = S.data[S.feeder];
+  const pick = d.points.find(p => p.kind === S.kind && p.kw === d.sizes_kw[S.kwIdx] && p.nm > 0);
+  return (pick || d.points[0]).bus;
+}
+function seg(parent, items, current, onpick) {
+  parent.replaceChildren(...items.map(([val, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", String(val === current));
+    b.onclick = () => onpick(val); return b;
+  }));
+}
+function point(bus, kind = S.kind, kw = null) {
+  const d = S.data[S.feeder];
+  return d.idx.get(`${bus}|${kind}|${kw ?? d.sizes_kw[S.kwIdx]}`);
+}
+function headroom(bus) {
+  const d = S.data[S.feeder]; let best = -1;
+  for (let i = 0; i < d.sizes_kw.length; i++) {
+    const p = d.idx.get(`${bus}|${S.kind}|${d.sizes_kw[i]}`);
+    if (p && p.s === "ok" && p.nm === 0) best = i; else break;
+  }
+  return best;
+}
+function fmt(v, u) {
+  if (v == null) return "n/a";
+  const x = Number(v);
+  return u === "pu" ? x.toFixed(4) + " pu" : x.toFixed(1) + (u ? " " + u : "");
+}
+function render() {
+  const d = S.data[S.feeder];
+  seg(el("feederSeg"), Object.keys(S.data).map(k => [k, FEEDER_LABEL[k]]), S.feeder, k => { S.feeder = k; S.kwIdx = Math.min(S.kwIdx, S.data[k].sizes_kw.length - 1); S.bus = defaultBus(); render(); });
+  seg(el("kindSeg"), Object.entries(KIND_LABEL), S.kind, k => { S.kind = k; render(); });
+  seg(el("sizeSeg"), d.sizes_kw.map((kw, i) => [i, kw.toLocaleString("en-US")]), S.kwIdx, i => { S.kwIdx = i; render(); });
+  seg(el("modeSeg"), [["size", "Colour by result at this size"], ["head", "Colour by largest size with no material violation"]], S.mode, m => { S.mode = m; render(); });
+  drawMap(); drawPanel(); drawFeatured(); drawNotes();
+  history.replaceState(null, "", `#f=${S.feeder}&k=${S.kind}&kw=${d.sizes_kw[S.kwIdx]}&b=${encodeURIComponent(S.bus)}`);
+}
+function drawMap() {
+  const d = S.data[S.feeder], t = S.topo[S.feeder], svg = el("map");
+  const xs = Object.values(t.nodes).map(n => n[0]), ys = Object.values(t.nodes).map(n => n[1]);
+  const fx0 = Math.min(...xs), fx1 = Math.max(...xs), fy0 = Math.min(...ys), fy1 = Math.max(...ys);
+  const W = 1000, P = 40, H = Math.round(P * 2 + (W - 2 * P) * Math.max(0.35, (fy1 - fy0) / Math.max(fx1 - fx0, 1e-6)));
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const X = x => P + (x - fx0) / Math.max(fx1 - fx0, 1e-6) * (W - 2 * P), Y = y => P + (y - fy0) / Math.max(fy1 - fy0, 1e-6) * (H - 2 * P);
+  const parts = [];
+  for (const [a, b, k] of t.edges) parts.push(`<line class="edge ${k}" x1="${X(t.nodes[a][0])}" y1="${Y(t.nodes[a][1])}" x2="${X(t.nodes[b][0])}" y2="${Y(t.nodes[b][1])}"/>`);
+  for (const [b, [x, y]] of Object.entries(t.nodes)) if (!d.cand.has(b)) parts.push(`<circle class="dot0" cx="${X(x)}" cy="${Y(y)}" r="3"><title>bus ${b} (not studied)</title></circle>`);
+  const sizes = d.sizes_kw;
+  for (const c of d.candidates) {
+    const pos = t.nodes[c.bus]; if (!pos) continue;
+    let cls, r = 8, label;
+    if (S.mode === "size") {
+      const p = point(c.bus);
+      if (!p || p.s !== "ok") { cls = "err"; label = "could not be solved"; }
+      else if (p.nm > 0) { cls = "bad"; r = Math.min(15, 8 + Math.log2(p.nm + 1) * 1.6); label = `${p.nm} new violation${p.nm > 1 ? "s" : ""}`; }
+      else if (p.n > 0) { cls = "marg"; label = `marginal only: ${p.n} crossing${p.n > 1 ? "s" : ""} within 0.002 pu of the limit`; }
+      else { cls = "ok"; label = "no new violations"; }
+    } else {
+      const h = headroom(c.bus);
+      cls = "h" + Math.min(5, Math.max(0, 5 - Math.round((h + 1) / sizes.length * 5)));
+      cls = h < 0 ? "h5" : (h === sizes.length - 1 ? "h0" : "h" + (4 - Math.round(h / (sizes.length - 1) * 3)));
+      label = h < 0 ? `material violation even at ${sizes[0]} kW` : h === sizes.length - 1 ? `no material violation up to ${sizes[h]} kW` : `no material violation up to ${sizes[h]} kW, one at ${sizes[h + 1]} kW`;
+    }
+    const sel = c.bus === S.bus ? " sel" : "";
+    parts.push(`<circle class="node ${cls}${sel}" data-bus="${c.bus}" cx="${X(pos[0])}" cy="${Y(pos[1])}" r="${sel ? r + 2 : r}" tabindex="0" role="button" aria-label="Bus ${c.bus}: ${label}"><title>bus ${c.bus}: ${label}</title></circle>`);
+  }
+  svg.innerHTML = parts.join("");
+  svg.querySelectorAll(".node").forEach(n => {
+    const pick = () => { S.bus = n.dataset.bus; render(); };
+    n.onclick = pick; n.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+  });
+  el("legend").innerHTML = S.mode === "size"
+    ? `<span><i style="background:var(--cleared)"></i>no new violation</span><span><i style="background:#e0b84a"></i>marginal only (within 0.002 pu of a limit)</span><span><i style="background:var(--new)"></i>new violation (bigger dot, more of them)</span><span><i style="background:var(--changed)"></i>could not be solved</span><span><i style="background:var(--line)"></i>bus not studied (not three-phase)</span>`
+    : `<span><i class="h0"></i>no material violation at any size</span><span><i class="h2"></i>some headroom</span><span><i class="h5"></i>fails at the smallest size</span><span><i style="background:var(--line)"></i>not studied</span>`;
+}
+function drawPanel() {
+  const d = S.data[S.feeder], kw = d.sizes_kw[S.kwIdx], p = point(S.bus), k = S.kind;
+  const delta = {kind: k === "gen" ? "add_generator" : "add_load", bus: S.bus, nodes: [1, 2, 3], phases: 3, connection: "wye", kv: d.cand.get(S.bus).kv, kw: String(kw), kvar: k === "gen" ? "0" : String(Math.round(kw * 0.329))};
+  let html = `<h2>Bus ${S.bus} · ${kw.toLocaleString("en-US")} kW ${KIND_SHORT[k]}</h2><p class="muted small" style="margin:0 0 12px">${FEEDER_LABEL[S.feeder]}</p>`;
+  if (!p || p.s !== "ok") {
+    html += `<div class="big" style="color:var(--changed)">No solution</div><p class="muted">${p && p.m ? p.m : "This case was not produced."}</p>`;
+  } else {
+    const bad = p.nm > 0, marg = !bad && p.n > 0;
+    html += marg
+      ? `<div class="big" style="color:var(--changed)">Marginal only</div>`
+      : `<div class="big ${bad ? "bad" : "good"}">${bad ? p.nm + " new violation" + (p.nm > 1 ? "s" : "") : "No new violations"}</div>`;
+    const parts = [];
+    if (p.nv) parts.push(`${p.nv} voltage`); if (p.nt) parts.push(`${p.nt} thermal`);
+    html += `<p class="muted" style="margin:4px 0 12px">${marg ? `${p.n} node${p.n > 1 ? "s" : ""} crossed a limit by less than 0.002 pu. In this model those nodes already sit at the limit before the change, so this is a rounding-level crossing, not a real problem. ` : ""}${bad ? (p.n > p.nm ? `${p.n} findings in all (${parts.join(" and ")}), ${p.n - p.nm} of them marginal. ` : parts.join(" and ") + ". ") : ""}${p.c ? p.c + " changed. " : ""}${p.x ? p.x + " cleared. " : ""}Against the 0.95 to 1.05 pu voltage band${d.policy[k].rated_lines ? " and declared line ratings" : ""}.</p>`;
+    if (p.f.length) {
+      html += `<div class="tblwrap"><table class="tbl"><thead><tr><th>Where</th><th>Check</th><th>Before</th><th>After</th><th>Limit</th><th>Status</th></tr></thead><tbody>` +
+        p.f.map(f => `<tr><td>${f.w}</td><td>${f.ty === "voltage" ? (f.d === "high" ? "High voltage" : "Low voltage") : "Thermal"}</td><td class="num">${fmt(f.b, f.u)}</td><td class="num">${fmt(f.a, f.u)}</td><td class="num">${f.d === "low" ? "&lt;" : "&gt;"} ${fmt(f.l, f.u)}</td><td><span class="pill c-${f.st}">${f.st[0].toUpperCase() + f.st.slice(1)}</span>${f.m ? ' <span class="small muted">marginal</span>' : ""}</td></tr>`).join("") +
+        `</tbody></table></div>`;
+      const more = p.n + p.c + p.x - p.f.length;
+      if (more > 0) html += `<p class="muted small">Showing the first ${p.f.length}. ${more} more in the full report.</p>`;
+    }
+  }
+  html += `<h3 style="font-size:15px;margin:18px 0 6px">Every size at this bus</h3><table class="tbl ladder"><thead><tr><th>kW</th><th>New violations</th></tr></thead><tbody>` +
+    d.sizes_kw.map((s, i) => { const q = point(S.bus, k, s); return `<tr class="${i === S.kwIdx ? "cur" : ""}"><td class="num"><button type="button" data-i="${i}">${s.toLocaleString("en-US")}</button></td><td>${!q || q.s !== "ok" ? "no solution" : q.nm ? q.nm + (q.nv && q.nt ? ` (${q.nv} V, ${q.nt} A)` : q.nt ? " thermal" : " voltage") + (q.n > q.nm ? ` + ${q.n - q.nm} marginal` : "") : q.n ? "marginal only" : "none"}</td></tr>`; }).join("") + `</tbody></table>`;
+  const feat = S.featured.find(f => f.feeder === S.feeder && f.kind === k && f.bus === S.bus && f.kw === kw);
+  html += `<details${feat ? " open" : ""}><summary>Rerun this exactly</summary>`;
+  if (p && p.id) html += `<p class="small muted">The Grid package for this case has ID <code style="word-break:break-all">${p.id}</code>. Anyone who reruns the study on the pinned runtime gets the same ID, or Grid says why not.</p>`;
+  html += `<p class="small muted" style="margin-bottom:0">Scenario change sent to the engine (case <code>delta</code>):</p><pre class="recipe">${JSON.stringify(delta, null, 1)}</pre>`;
+  if (feat) html += `<div class="dl"><a href="${feat.files.report}">Review report (HTML)</a>${feat.files.package ? `<a href="${feat.files.package}" download>Study package (${feat.mb} MB)</a>` : ""}<a href="${feat.files.diff}" download>Diff (JSON)</a></div>`;
+  else html += `<p class="small muted">The full package for this case is generated on request. <a href="https://forms.gle/HdXg1k6KCrV5y29v8" target="_blank" rel="noopener">Ask for it</a>, or load one of the downloadable studies below.</p>`;
+  html += `</details>`;
+  el("panel").innerHTML = html;
+  el("panel").querySelectorAll(".ladder button").forEach(b => b.onclick = () => { S.kwIdx = +b.dataset.i; render(); });
+}
+function drawFeatured() {
+  el("feat").replaceChildren(...S.featured.map(f => {
+    const b = document.createElement("button"); b.type = "button";
+    b.innerHTML = `<b>${f.title}</b><span>${FEEDER_LABEL[f.feeder]} · bus ${f.bus} · ${f.kw.toLocaleString("en-US")} kW ${KIND_SHORT[f.kind]}<br>${f.summary}</span>`;
+    b.onclick = () => { S.feeder = f.feeder; S.kind = f.kind; S.kwIdx = S.data[f.feeder].sizes_kw.indexOf(f.kw); S.bus = f.bus; render(); window.scrollTo({top: el("map").getBoundingClientRect().top + scrollY - 120, behavior: "smooth"}); };
+    return b;
+  }));
+}
+function drawNotes() {
+  const d = S.data[S.feeder];
+  el("notes").innerHTML = `<p style="margin-top:0"><b>${FEEDER_LABEL[S.feeder]}.</b> ${FEEDER_NOTE[S.feeder]}</p>
+  <p><b>How the numbers were made.</b> For each point on the map, the Grid engine solved the baseline and the scenario on its pinned solver (Debian 13, CPython 3.12.14, locked OpenDSS wheels), replayed it, and diffed the results against a review policy drafted by Grid from the model. ${d.points.length.toLocaleString("en-US")} cases for this feeder. The numbers on this page are those results, unedited.</p>
+  <p><b>Limits.</b> One static snapshot at the model's own load level, solved in OpenDSS static control mode (regulator taps can move to the converged snapshot; no time series, no capacitor or other timed switching). Generation is constant output at unity power factor; load is at 0.95 lagging. Only three-phase buses are studied. This is a screening view, not a hosting-capacity study, not a protection or flicker study, and not an engineering approval. Real feeders need your own model and limits.</p>
+  <p style="margin-bottom:0"><b>Run it on your feeder.</b> Grid works on any OpenDSS feeder you can put in one folder. <a href="https://forms.gle/HdXg1k6KCrV5y29v8" target="_blank" rel="noopener">Join the pilot waitlist</a> and tell us the question you are stuck on. Please do not send model files through the form.</p>`;
+}
+load().catch(e => { el("panel").textContent = "Could not load the study data: " + e.message; });
+</script>
+</body>
+</html>
