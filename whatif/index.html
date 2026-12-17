@@ -26,7 +26,7 @@ svg.map{width:100%;height:auto;display:block}
 .node{cursor:pointer;stroke:var(--surface);stroke-width:1.5}
 .node.ok{fill:var(--cleared)}
 .node.bad{fill:var(--new)}
-.node.err{fill:var(--changed)}
+.node.err{fill:#6b5bd6}
 .node.marg{fill:#e0b84a}
 .node.sel{stroke:var(--ink);stroke-width:3}
 .h0{fill:#0b6e4f}.h1{fill:#5aa469}.h2{fill:#c9a227}.h3{fill:#d9822b}.h4{fill:#cf4a2f}.h5{fill:#8e1b12}
@@ -208,7 +208,7 @@ function drawMap() {
     n.onclick = pick; n.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
   });
   el("legend").innerHTML = S.mode === "size"
-    ? `<span><i style="background:var(--cleared)"></i>no new violation</span><span><i style="background:#e0b84a"></i>marginal only (within 0.002 pu of a limit)</span><span><i style="background:var(--new)"></i>new violation (bigger dot, more of them)</span><span><i style="background:var(--changed)"></i>could not be solved</span><span><i style="background:var(--line)"></i>bus not studied (not three-phase)</span>`
+    ? `<span><i style="background:var(--cleared)"></i>no new violation</span><span><i style="background:#e0b84a"></i>marginal only (within 0.002 pu of a limit)</span><span><i style="background:var(--new)"></i>new violation (bigger dot, more of them)</span><span><i style="background:#6b5bd6"></i>could not be solved</span><span><i style="background:var(--line)"></i>bus not studied (not three-phase)</span>`
     : `<span><i class="h0"></i>no material violation at any size</span><span><i class="h2"></i>some headroom</span><span><i class="h5"></i>fails at the smallest size</span><span><i style="background:var(--line)"></i>not studied</span>`;
 }
 function drawPanel() {

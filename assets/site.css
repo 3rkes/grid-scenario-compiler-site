@@ -88,3 +88,6 @@ footer{padding:32px 0 48px;color:var(--muted);font-size:13px;border-top:1px soli
 .navlinks a{color:var(--muted);text-decoration:none}
 .navlinks a:hover{color:var(--ink)}
 @media (max-width:760px){.navlinks a:not(.navcta){display:none}}
+
+.navlinks a.navcta{color:var(--bg);background:var(--ink);padding:8px 14px;border-radius:8px}
+.navlinks a.navcta:hover{color:var(--bg);opacity:.85}
