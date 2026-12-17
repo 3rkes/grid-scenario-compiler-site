@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studies reviewers accept the first time | Grid Scenario Compiler</title>
+<meta name="description" content="Seal a distribution study so the utility reviewer can rerun it exactly and see every violation that changed.">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="../">
+      <span class="mark"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 12 L6 7 L9 9.5 L14 3"/></svg></span>
+      Grid Scenario Compiler
+    </a>
+    <nav class="navlinks"><a href="../utilities/">Utilities</a><a href="../consultants/">Consultancies</a><a href="../reviewers/">Reviewers</a><a class="navcta" href="../whatif/">Feeder What-If</a></nav>
+  </div>
+</header>
+<main>
+<div class="wrap hero sub-hero">
+  <p class="eyebrow">For distribution study consultancies</p>
+  <h1>Hand over a study the reviewer can rerun exactly.</h1>
+  <p class="lede">Utility reviewers rerun your work, find a difference, and the study comes back. A sealed package carries the model, settings, solver version and results, so the rerun matches the first time and the review shows what actually changed.</p>
+  <div class="ctas">
+    <a class="btn primary" href="../whatif/">Try the Feeder What-If tool</a>
+    <a class="btn ghost" href="#talk">Tell us about your workflow</a>
+  </div>
+  <p class="note">Free, runs in your browser, uses public test feeders. Nothing you click is sent anywhere.</p>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Rework is where studies lose time.</h2>
+    <p class="sub">A reviewer who cannot reproduce your numbers cannot sign off. The cause is usually a missing file, a changed setting or a different solver build, not the engineering.</p>
+    <div class="grid3">
+      <div class="card"><h3>"Which version did you run?"</h3><p>Emails about model revision and settings add days to every review cycle.</p></div>
+      <div class="card"><h3>Differences nobody can explain</h3><p>Two runs on two machines drift apart, and neither side can say why.</p></div>
+      <div class="card"><h3>Comparison by eye</h3><p>Spotting the one node that crossed a limit between two reports is slow and easy to get wrong.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How a handoff changes</h2>
+    <p class="sub">The study is packaged once and reviewed from the same bytes.</p>
+    <div class="grid3">
+      <div class="card"><span class="step">STEP 1 · YOU</span><h3>Package the study</h3><p>One command solves baseline and scenario and seals every input file, setting and result with a fingerprint.</p></div>
+      <div class="card"><span class="step">STEP 2 · REVIEWER</span><h3>Verify and rerun</h3><p>Verification proves nothing changed in transit. Replay reruns it and checks the results match byte for byte.</p></div>
+      <div class="card"><span class="step">STEP 3 · REVIEWER</span><h3>See what changed</h3><p>A violation diff lists everything that appeared, cleared or changed, and flags anything it could not confirm.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap two">
+    <div>
+      <h2>Where it fits today</h2>
+    </div>
+    <div class="callout"><b>Single snapshot studies on OpenDSS.</b> One baseline and one scenario that adds a load or a generator. Batch runs across a whole queue, other solvers and time series are not built; we want to know which of those your team would pay for first.</div>
+  </div>
+</section>
+
+<section id="talk">
+  <div class="wrap">
+    <div class="pilot">
+      <h2>Tell us how your studies get reviewed</h2>
+      <p class="sub" style="margin-bottom:20px">We are talking to consultancies about their review cycle: how long it takes, what comes back, and what would change your throughput. A short conversation helps us build the right thing.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://forms.gle/HdXg1k6KCrV5y29v8" target="_blank" rel="noopener">Tell us about your workflow</a>
+        <a class="btn ghost" href="../whatif/">Open the tool</a>
+      </div>
+      <p class="note">Please don't send model files, customer identifiers or other confidential material through the form.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">Grid Scenario Compiler · early prototype · OpenDSS is developed by EPRI and installed separately; this project is not affiliated with EPRI. Results identify inputs and policy; they are not engineering approvals. Example feeders: IEEE 123-bus test feeder (EPRI, BSD-style OpenDSS license) and NREL SMART-DS v1.0 (CC BY 4.0).</div>
+</footer>
+</body>
+</html>
