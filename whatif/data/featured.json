@@ -6,7 +6,7 @@
   "kw": 3000,
   "title": "3 MW solar farm that overvolts the feeder",
   "summary": "New high-voltage findings on the 4.16 kV primary.",
-  "id": "fc61fecfc8ed02eec0078b78b8d48068c7531346cc27da9fc2250458b7eac83a",
+  "id": "8117ffa52f3346bb24baa9831c466bacd43815826021ba609745330ad3abaf55",
   "mb": 0.4,
   "files": {
    "package": "data/studies/ieee123-gen-bus65-3000kw.gsc.zip",
@@ -21,7 +21,7 @@
   "kw": 2000,
   "title": "2 MW EV depot that drops voltage",
   "summary": "New low-voltage findings along the feeder.",
-  "id": "00fb9ea4297105edc1bf4a4dfb7c9bcb2e508e6588513793d5225acc2eebee94",
+  "id": "4d6390f110ac5783782bba16b53e8381a3299214250da73431f549253b9b5f00",
   "mb": 0.4,
   "files": {
    "package": "data/studies/ieee123-load-bus108-2000kw.gsc.zip",
@@ -36,7 +36,7 @@
   "kw": 2000,
   "title": "2 MW solar farm that fits",
   "summary": "No new violations at this bus.",
-  "id": "6ad750d3fb5207f147dbd052d726bff3dd7c90223b73d884730940f00f13396c",
+  "id": "c4c409d98914733c31edd392bd453c5b09540c30d5f722506f14d1ca4119dff2",
   "mb": 0.4,
   "files": {
    "package": "data/studies/ieee123-gen-bus97-2000kw.gsc.zip",
@@ -51,7 +51,7 @@
   "kw": 400,
   "title": "400 kW load that overloads a service line",
   "summary": "A thermal limit is exceeded on the service line.",
-  "id": "d531d9f72b58ea7896c6a88ffa56f6aa4adf3b280001d1635f7959a8ec8aa92f",
+  "id": "689308af63863d00f5038de22158369fb3cb9624380a596457f31e3104c4a834",
   "mb": 37.9,
   "files": {
    "package": "data/studies/smartds942-load-busp1ulv4108-400kw.gsc.zip",
@@ -66,7 +66,9 @@
   "kw": 200,
   "title": "200 kW load at the same bus that fits",
   "summary": "Same bus, half the size: no new violations.",
-  "id": "7a8a6edf3d91276076af1be8fb6a7d77f6fbca353fc2da60267503e273d65cdb",
+  "note": "Report only. The package is 37.9 MB and is available on request.",
+  "id": "d6415dc9e91dd35e81c6d409bfcfe96d77bb3ccb45826dda291775c31ac7310c",
+  "mb": 37.9,
   "files": {
    "report": "data/studies/smartds942-load-busp1ulv4108-200kw.html",
    "diff": "data/studies/smartds942-load-busp1ulv4108-200kw.diff.json"

@@ -2,7 +2,7 @@
 
     python featured.py FEEDERS_JSON SWEEP_DIR SRC WORK OUT_DIR
 
-FEEDERS_JSON lists {feeder, kind, bus, kw, title, summary}. For each: run, verify, replay, diff,
+FEEDERS_JSON (featured-specs.json) lists {feeder, kind, bus, kw, title, summary, package?}; package false ships the report only. For each: run, verify, replay, diff,
 report, then run again and require identical bytes and the package ID the sweep recorded.
 """
 
@@ -58,9 +58,16 @@ def main(specs_path, sweep_dir, src, work, out):
         again = work / f"{name}.again.zip"
         status, again_id, err = P.gsc("run", study / "study.json", "--out", again)
         assert status == 0 and again_id == ident and again.read_bytes() == pkg.read_bytes(), name
-        result.append({**spec, "id": ident, "mb": round(pkg.stat().st_size / 1e6, 1),
-                       "files": {"package": f"data/studies/{pkg.name}", "report": f"data/studies/{name}.html",
-                                 "diff": f"data/studies/{diff.name}"}})
+        mb = round(pkg.stat().st_size / 1e6, 1)
+        files = {"package": f"data/studies/{pkg.name}", "report": f"data/studies/{name}.html",
+                 "diff": f"data/studies/{diff.name}"}
+        entry = {k: v for k, v in spec.items() if k != "package"}
+        if spec.get("package") is False:
+            # Large package: ship the report and diff only, and say so on the page.
+            pkg.unlink()
+            del files["package"]
+            entry["note"] = f"Report only. The package is {mb:g} MB and is available on request."
+        result.append({**entry, "id": ident, "mb": mb, "files": files})
         print("ok", name, ident)
     (out / "featured.json").write_text(json.dumps(result, indent=1))
 

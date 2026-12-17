@@ -1,0 +1,43 @@
+[
+ {
+  "feeder": "ieee123",
+  "kind": "gen",
+  "bus": "65",
+  "kw": 3000,
+  "title": "3 MW solar farm that overvolts the feeder",
+  "summary": "New high-voltage findings on the 4.16 kV primary."
+ },
+ {
+  "feeder": "ieee123",
+  "kind": "load",
+  "bus": "108",
+  "kw": 2000,
+  "title": "2 MW EV depot that drops voltage",
+  "summary": "New low-voltage findings along the feeder."
+ },
+ {
+  "feeder": "ieee123",
+  "kind": "gen",
+  "bus": "97",
+  "kw": 2000,
+  "title": "2 MW solar farm that fits",
+  "summary": "No new violations at this bus."
+ },
+ {
+  "feeder": "smartds942",
+  "kind": "load",
+  "bus": "p1ulv4108",
+  "kw": 400,
+  "title": "400 kW load that overloads a service line",
+  "summary": "A thermal limit is exceeded on the service line."
+ },
+ {
+  "feeder": "smartds942",
+  "kind": "load",
+  "bus": "p1ulv4108",
+  "kw": 200,
+  "title": "200 kW load at the same bus that fits",
+  "summary": "Same bus, half the size: no new violations.",
+  "package": false
+ }
+]
